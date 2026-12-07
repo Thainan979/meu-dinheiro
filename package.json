@@ -1,0 +1,11 @@
+{
+  "name": "meu-dinheiro",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Meu Dinheiro: controle financeiro pessoal (PWA)",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4"
+  }
+}
