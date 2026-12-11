@@ -1,7 +1,8 @@
-import { sql, ensureTables, hashPassword, checkPassword, newToken, userFromReq, send } from './_lib.js';
+import { sql, ensureTables, hashPassword, checkPassword, newToken, userFromReq, isOwner, send } from './_lib.js';
 
 // GET    /api/auth           -> { needsSetup, user }
-// POST   /api/auth {action:'register'|'login', username, password} -> { token, username }
+// POST   /api/auth {action:'register'|'login', username, password, invite?} -> { token, username, owner }
+// Depois da primeira conta, só se cadastra quem tiver um código de convite válido.
 // DELETE /api/auth           -> encerra a sessão atual
 export default async function handler(req, res) {
   try {
@@ -10,7 +11,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const [{ n }] = await sql`SELECT count(*)::int AS n FROM md_users`;
       const user = await userFromReq(req);
-      return send(res, 200, { needsSetup: n === 0, signupOpen: n === 0 || process.env.SIGNUP_OPEN === '1', user: user ? user.username : null });
+      return send(res, 200, { needsSetup: n === 0, user: user ? user.username : null, owner: user ? await isOwner(user.id) : false });
     }
 
     if (req.method === 'DELETE') {
@@ -30,11 +31,20 @@ export default async function handler(req, res) {
     let userId;
     if (body.action === 'register') {
       const [{ n }] = await sql`SELECT count(*)::int AS n FROM md_users`;
-      if (n > 0 && process.env.SIGNUP_OPEN !== '1') return send(res, 403, { error: 'Cadastro fechado. Entre com a conta já criada.' });
+      const invite = String(body.invite || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (n > 0) {
+        if (!invite) return send(res, 403, { error: 'Para criar conta você precisa de um código de convite.' });
+        const [inv] = await sql`SELECT code FROM md_invites WHERE code = ${invite} AND used_by IS NULL`;
+        if (!inv) { await new Promise(r => setTimeout(r, 600)); return send(res, 403, { error: 'Convite inválido ou já usado.' }); }
+      }
       const exists = await sql`SELECT 1 FROM md_users WHERE username = ${username}`;
-      if (exists.length) return send(res, 409, { error: 'Esse usuário já existe.' });
+      if (exists.length) return send(res, 409, { error: 'Esse usuário já existe. Escolha outro.' });
       const [row] = await sql`INSERT INTO md_users (username, pass) VALUES (${username}, ${hashPassword(password)}) RETURNING id`;
       userId = row.id;
+      if (n > 0) {
+        const used = await sql`UPDATE md_invites SET used_by = ${userId}, used_at = now() WHERE code = ${invite} AND used_by IS NULL RETURNING code`;
+        if (!used.length) { await sql`DELETE FROM md_users WHERE id = ${userId}`; return send(res, 403, { error: 'Convite inválido ou já usado.' }); }
+      }
     } else if (body.action === 'login') {
       const [row] = await sql`SELECT id, pass FROM md_users WHERE username = ${username}`;
       if (!row || !checkPassword(password, row.pass)) {
@@ -49,7 +59,7 @@ export default async function handler(req, res) {
     const token = newToken();
     await sql`INSERT INTO md_sessions (token, user_id, expires_at) VALUES (${token}, ${userId}, now() + interval '180 days')`;
     await sql`DELETE FROM md_sessions WHERE expires_at < now()`;
-    return send(res, 200, { token, username });
+    return send(res, 200, { token, username, owner: await isOwner(userId) });
   } catch (e) {
     console.error(e);
     return send(res, 500, { error: 'Erro no servidor. Verifique a configuração do banco (DATABASE_URL).' });

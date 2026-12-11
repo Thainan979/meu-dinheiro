@@ -25,6 +25,13 @@ export function ensureTables() {
         body JSONB NOT NULL,
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         PRIMARY KEY (user_id, id))`;
+      await sql`CREATE TABLE IF NOT EXISTS md_invites (
+        code TEXT PRIMARY KEY,
+        created_by INTEGER NOT NULL REFERENCES md_users(id) ON DELETE CASCADE,
+        note TEXT,
+        used_by INTEGER REFERENCES md_users(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        used_at TIMESTAMPTZ)`;
     })().catch(e => { ready = null; throw e; });
   }
   return ready;
@@ -52,6 +59,15 @@ export async function userFromReq(req) {
     WHERE s.token = ${token} AND s.expires_at > now()`;
   return rows[0] ? { ...rows[0], token } : null;
 }
+
+// O dono do app é a primeira conta criada.
+export async function isOwner(userId) {
+  const [row] = await sql`SELECT min(id) AS id FROM md_users`;
+  return !!row && row.id === userId;
+}
+
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const newInviteCode = () => Array.from(crypto.randomBytes(8), b => ALPHA[b % ALPHA.length]).join('');
 
 export function send(res, status, body) {
   res.setHeader('Cache-Control', 'no-store');

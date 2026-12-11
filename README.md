@@ -15,7 +15,7 @@ Controle financeiro pessoal em forma de PWA (app instalável pelo navegador): en
 2. Em **Settings → Environment Variables**, crie `DATABASE_URL` com a connection string do Neon.
 3. Faça o deploy, abra o link e crie seu usuário e senha no primeiro acesso.
 
-Para liberar cadastro de mais pessoas, crie a variável `SIGNUP_OPEN=1`.
+Para liberar outra pessoa, gere um convite em "Conta → Convidar pessoa" no app (só a primeira conta, a do dono, vê essa opção).
 
 ## Atualizar o app
 

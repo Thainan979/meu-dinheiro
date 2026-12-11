@@ -315,7 +315,10 @@ footer{padding:20px 0 40px;font-size:13px;color:var(--mute)}
 <style>
 .acct{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .acct .who{flex:1;min-width:12em}
-#impBox{display:none;margin-top:12px}#impBox.open{display:block}
+#impBox,#invBox{display:none;margin-top:12px}#impBox.open,#invBox.open{display:block}
+.invnew{margin-top:10px;padding:12px;border-radius:10px;background:var(--soft)}
+.invnew .code{font-family:"Inter Tight",Inter,sans-serif;font-size:28px;letter-spacing:.12em;font-weight:700}
+.linkbtn{all:unset;cursor:pointer;color:var(--ink);text-decoration:underline;font-size:14px;margin-top:12px;display:inline-block}
 #impBox textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:10px;font:13px/1.4 ui-monospace,monospace;color:inherit}
 .login{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-items:center;padding:20px}
 .login[hidden]{display:none}
@@ -329,11 +332,18 @@ footer{padding:20px 0 40px;font-size:13px;color:var(--mute)}
     <div class="acct">
       <div class="who"><h2 style="font-size:18px">Conta</h2><div class="small mute" id="whoTxt">—</div></div>
       <button id="instBtn" hidden>Instalar app</button>
+      <button id="invBtn" hidden>Convidar pessoa</button>
       <button id="expBtn">Exportar dados</button>
       <button id="impBtn">Importar dados</button>
       <button id="outBtn">Sair</button>
     </div>
     <div class="small mute" id="iosHint" hidden style="margin-top:10px">No iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".</div>
+    <div id="invBox">
+      <div class="small mute">Gere um código para cada pessoa. Cada código vale para criar uma conta só, e cada pessoa vê apenas os próprios dados.</div>
+      <div class="acct" style="margin-top:8px"><input id="invNote" placeholder="Para quem? (opcional)" maxlength="60" style="flex:1;min-width:10em"><button class="go" id="invGo" style="margin:0;width:auto">Gerar convite</button></div>
+      <div id="invNew"></div>
+      <ul class="list" id="invList" style="margin-top:8px"></ul>
+    </div>
     <div id="impBox">
       <div class="small mute">Cole aqui os dados exportados do Meu Dinheiro no Claude (ou escolha o arquivo). Isso <b>substitui</b> tudo o que está no app.</div>
       <input type="file" id="impFile" accept=".json,application/json" style="margin:8px 0;min-height:auto;padding:8px">
@@ -348,10 +358,12 @@ footer{padding:20px 0 40px;font-size:13px;color:var(--mute)}
     <img src="/icon-192.png" width="56" height="56" alt="" style="border-radius:12px">
     <h1>Meu dinheiro</h1>
     <div class="small mute" id="loginSub">Entre na sua conta</div>
+    <div id="lgInvWrap" hidden><label for="lgInv">Código de convite</label><input id="lgInv" autocapitalize="characters" autocomplete="off" maxlength="12" placeholder="Ex.: K7Q2MZ4P" style="text-transform:uppercase;letter-spacing:.08em"></div>
     <label for="lgUser">Usuário</label><input id="lgUser" autocomplete="username" autocapitalize="none" required minlength="3" maxlength="30">
     <label for="lgPass">Senha</label><input id="lgPass" type="password" autocomplete="current-password" required minlength="6">
     <button class="go" id="lgGo" type="submit">Entrar</button>
     <div class="err" id="lgErr" role="alert"></div>
+    <button type="button" class="linkbtn" id="lgSwitch">Recebi um convite: criar minha conta</button>
   </form>
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Desfazer</button></div>
@@ -372,14 +384,18 @@ const daysIn=k=>new Date(+k.slice(0,4),+k.slice(5),0).getDate();
 
 /* ---------- plano padrão (renda líquida R$ 1.400) ---------- */
 const DEF_CATS=[['aluguel','Aluguel'],['casa','Casa'],['celular','Celular (parcela)'],['alimentacao','Alimentação e dia a dia'],['transporte','Transporte'],['lazer','Lazer'],['saude','Saúde e imprevistos']].map(([id,name])=>({id,name}));
-const PLAN_LINES=[...DEF_CATS.map(c=>c.id),'reserva','invest'];
+const planLines=()=>[...cfg.cats.map(c=>c.id),'reserva','invest'];
+let ownerMode=true;
+const GEN_CATS=[['moradia','Moradia (aluguel ou financiamento)'],['casa','Contas da casa'],['alimentacao','Alimentação e mercado'],['transporte','Transporte'],['lazer','Lazer'],['saude','Saúde e imprevistos'],['compras','Compras e roupas']].map(([id,name])=>({id,name}));
+const GEN_PCT={moradia:30,casa:10,alimentacao:15,transporte:10,lazer:10,saude:5,compras:0,reserva:10,invest:10};
+const genCfg=()=>({v:2,income:0,payday:5,cats:GEN_CATS.map(c=>({...c})),plan:{agora:{...GEN_PCT},depois:{...GEN_PCT}},fixed:[],goals:[{id:'reserva',name:'Reserva de emergência',target:0,saved:0}],daysOk:true,startBal:0,loans:[]});
 const DEF_PLAN={agora:{aluguel:21,casa:21,celular:32,alimentacao:10,transporte:5,lazer:5,saude:0,reserva:5,invest:0},
                 depois:{aluguel:21,casa:21,celular:0,alimentacao:12,transporte:5,lazer:10,saude:5,reserva:15,invest:10}};
 const START=todayS().slice(0,7);
-const defCfg=()=>({v:2,income:1400,payday:5,cats:DEF_CATS.map(c=>({...c})),plan:JSON.parse(JSON.stringify(DEF_PLAN)),
+const defCfg=()=>ownerMode?({v:2,income:1400,payday:5,cats:DEF_CATS.map(c=>({...c})),plan:JSON.parse(JSON.stringify(DEF_PLAN)),
   fixed:[{id:'aluguel',name:'Aluguel',amount:300,day:10,cat:'aluguel'},{id:'casa',name:'Casa',amount:300,day:10,cat:'casa'},
          {id:'celular',name:'Celular',amount:450,day:10,cat:'celular',parc:2,start:START}],
-  goals:[{id:'reserva',name:'Reserva de emergência',target:4200,saved:0}],daysOk:false,startBal:0,loans:[]});
+  goals:[{id:'reserva',name:'Reserva de emergência',target:4200,saved:0}],daysOk:false,startBal:0,loans:[]}):genCfg();
 const INC=[['salario','Salário'],['extra','Hora extra'],['ferias','13º e férias'],['renda','Renda extra'],['outrosin','Outras entradas']];
 const INV=[['cdb','CDB','rf'],['tesouro','Tesouro Direto','rf'],['lci','LCI / LCA','rf'],['caixinha','Caixinha / conta remunerada','rf'],['acoes','Ações','rv'],['fii','FIIs','rv']];
 const GRP={rf:'Renda fixa',rv:'Ações e FIIs'};
@@ -405,7 +421,8 @@ const autoPct=(id,ph)=>{const t=cfg.fixed.reduce((a,f)=>a+(f.cat===id&&(ph==='ag
 
 /* ---------- armazenamento (nuvem + cache no celular) ---------- */
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
-let token=LS('md-token'),pend=LS('md-pend')||{},flushing=false,setupMode=false;
+let token=LS('md-token'),pend=LS('md-pend')||{},flushing=false,setupMode=false,lgMode='login';
+ownerMode=LS('md-owner')!==false;
 function write(id,data){pend[id]=JSON.parse(JSON.stringify(data));LS('md-pend',pend);LS('md-cache',{cfg,months});flush()}
 const saveCfg=()=>write('config',cfg);
 const saveMon=k=>write('m-'+k,mon(k));
@@ -424,7 +441,9 @@ function syncNote(e){const n=Object.keys(pend).length;
   else if(e)note('Não consegui salvar na nuvem agora ('+e.message+'). Vou tentar de novo.')}
 function note(t){$('#note').textContent=t}
 /* ---------- render ---------- */
+let onboarded=false;
 function render(){
+  if(!cfg.income&&!onboarded){onboarded=true;editPlan=true;setTimeout(()=>{note('Comece aqui: coloque sua renda líquida e o dia do salário em "Plano do mês" e ajuste as porcentagens.');const e=$('#peInc');if(e){e.scrollIntoView({block:'center'});e.focus()}},300)}
   const [y,m]=[+cur.slice(0,4),+cur.slice(5)];
   $('#mlabel').textContent=MN[m-1]+' '+y;
   const s=sum(cur);
@@ -484,9 +503,10 @@ function spentBy(k){const o={};for(const t of mon(k).tx)if(t.type==='out')o[t.ca
 function used(id,k){if(id==='reserva')return sum(k).sav;if(id==='invest')return sum(k).inv;return spentBy(k)[id]||0}
 function renderPlan(){
   const pk=planKey(cur),p=cfg.plan[pk];
-  $('#planSub').textContent=`${pk==='agora'?'Plano atual (pagando o celular)':'Plano depois do celular quitado'} · base ${brl(cfg.income)}`;
+  const hasParc=cfg.fixed.some(f=>f.parc);
+  $('#planSub').textContent=`${!hasParc?'Seu plano':pk==='agora'?'Plano enquanto há parcelas':'Plano depois das parcelas quitadas'} · base ${brl(cfg.income)}`;
   $('#planBtn').textContent=editPlan?'Fechar':'Editar plano';
-  $('#lims').innerHTML=PLAN_LINES.filter(id=>pctOf(id,cur)||used(id,cur)).map(id=>{
+  $('#lims').innerHTML=planLines().filter(id=>pctOf(id,cur)||used(id,cur)).map(id=>{
     const v=used(id,cur),l=target(id,cur),save=id==='reserva'||id==='invest';
     const pr=l?Math.min(100,v/l*100):(v?100:0),over=!save&&v>l,done=save&&l&&v>=l;
     return`<div class="lim"><div class="l1"><span>${esc(lineName(id))}<span class="pct">${esc(String(pctOf(id,cur)).replace('.',','))}%</span></span><span class="money" ${over?'style="color:var(--red);font-weight:600"':''}>${brl(v)} <span class="mute">de ${brl(l)}</span></span></div><div class="bar"><i class="${over?'over':done?'ok':''}" style="width:${pr}%"></i></div></div>`;
@@ -494,7 +514,7 @@ function renderPlan(){
   const pe=$('#planEdit');pe.classList.toggle('open',editPlan);
   if(editPlan&&!pe.dataset.on){pe.dataset.on='1';
     pe.innerHTML=`<div class="g2"><div><label for="peInc">Renda líquida (R$)</label><input id="peInc" inputmode="decimal" value="${esc(String(cfg.income).replace('.',','))}"></div><div><label for="pePay">Dia do salário</label><input id="pePay" type="number" min="1" max="31" value="${esc(cfg.payday||'')}"></div><div style="grid-column:1/-1"><label for="peStart">Saldo que você já tinha em conta ao começar (R$)</label><input id="peStart" inputmode="decimal" value="${esc(cfg.startBal?String(cfg.startBal).replace('.',','):'')}" placeholder="0,00"></div></div>
-    <table><thead><tr><th>Categoria</th><th>Agora %</th><th>Depois %</th></tr></thead><tbody>${PLAN_LINES.map(id=>`<tr><td>${esc(lineName(id))}</td>${['agora','depois'].map(ph=>{const au=autoPct(id,ph),a=ph==='agora'?'pa':'pd';return au!==null?`<td style="text-align:right" class="mute" data-${a}-auto="${au}">${esc(String(au).replace('.',','))}%</td>`:`<td><input inputmode="decimal" data-${a}="${id}" value="${esc(String(cfg.plan[ph][id]||0).replace('.',','))}" aria-label="${esc(lineName(id))} ${ph}"></td>`}).join('')}</tr>`).join('')}</tbody>
+    <table><thead><tr><th>Categoria</th><th>Com parcelas %</th><th>Sem parcelas %</th></tr></thead><tbody>${planLines().map(id=>`<tr><td>${esc(lineName(id))}</td>${['agora','depois'].map(ph=>{const au=autoPct(id,ph),a=ph==='agora'?'pa':'pd';return au!==null?`<td style="text-align:right" class="mute" data-${a}-auto="${au}">${esc(String(au).replace('.',','))}%</td>`:`<td><input inputmode="decimal" data-${a}="${id}" value="${esc(String(cfg.plan[ph][id]||0).replace('.',','))}" aria-label="${esc(lineName(id))} ${ph}"></td>`}).join('')}</tr>`).join('')}</tbody>
     <tfoot><tr><td>Total</td><td id="peTa"></td><td id="peTd"></td></tr></tfoot></table>
     <div class="small mute" style="margin-top:8px">Os % em cinza vêm das contas fixas e mudam quando você altera o valor delas.</div><button class="go" id="peSave" style="margin-top:12px">Salvar plano</button>`;peTot()}
   if(!editPlan){pe.dataset.on='';pe.innerHTML=''}
@@ -684,17 +704,26 @@ function expired(){token=null;LS('md-token',null);showLogin('Sua sessão expirou
 async function showLogin(msg){
   $('#login').hidden=false;$('#lgErr').textContent=msg||'';
   try{const j=await api('/api/auth');setupMode=j.needsSetup}catch(e){if(!navigator.onLine)$('#lgErr').textContent='Sem internet. Conecte para entrar.'}
-  $('#loginSub').textContent=setupMode?'Primeiro acesso: crie seu usuário e senha':'Entre na sua conta';
-  $('#lgGo').textContent=setupMode?'Criar conta':'Entrar';$('#lgPass').autocomplete=setupMode?'new-password':'current-password';
+  const inv=new URLSearchParams(location.search).get('convite');
+  if(setupMode)lgMode='setup';else if(inv){lgMode='invite';$('#lgInv').value=inv.toUpperCase()}
+  lgView();
 }
+function lgView(){
+  const m=lgMode;$('#lgInvWrap').hidden=m!=='invite';$('#lgInv').required=m==='invite';$('#lgSwitch').hidden=m==='setup';
+  $('#loginSub').textContent=m==='setup'?'Primeiro acesso: crie seu usuário e senha':m==='invite'?'Crie sua conta com o código que você recebeu':'Entre na sua conta';
+  $('#lgGo').textContent=m==='login'?'Entrar':'Criar conta';$('#lgPass').autocomplete=m==='login'?'current-password':'new-password';
+  $('#lgSwitch').textContent=m==='invite'?'Já tenho conta: entrar':'Recebi um convite: criar minha conta';
+}
+$('#lgSwitch').onclick=()=>{lgMode=lgMode==='invite'?'login':'invite';$('#lgErr').textContent='';lgView();(lgMode==='invite'?$('#lgInv'):$('#lgUser')).focus()};
 $('#loginForm').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='';$('#lgGo').disabled=true;
-  try{const j=await api('/api/auth',{method:'POST',body:JSON.stringify({action:setupMode?'register':'login',username:$('#lgUser').value,password:$('#lgPass').value})});
-    token=j.token;LS('md-token',token);LS('md-user',j.username);$('#lgPass').value='';$('#login').hidden=true;$('#whoTxt').textContent='Conectado como '+j.username;load()}
+  try{const j=await api('/api/auth',{method:'POST',body:JSON.stringify({action:lgMode==='login'?'login':'register',username:$('#lgUser').value,password:$('#lgPass').value,invite:$('#lgInv').value})});
+    token=j.token;LS('md-token',token);LS('md-user',j.username);ownerMode=!!j.owner;LS('md-owner',ownerMode);$('#invBtn').hidden=!ownerMode;
+    if(location.search)history.replaceState(null,'',location.pathname);$('#lgPass').value='';$('#login').hidden=true;$('#whoTxt').textContent='Conectado como '+j.username;load()}
   catch(err){$('#lgErr').textContent=err.message}finally{$('#lgGo').disabled=false}};
 $('#outBtn').onclick=async()=>{const n=Object.keys(pend).length;
   if(n){toast(`Há ${n} alteração${n>1?'ões':''} ainda não enviada${n>1?'s':''}. Conecte à internet antes de sair.`,null);return}
   try{await api('/api/auth',{method:'DELETE'})}catch(e){}
-  token=null;['md-token','md-cache','md-pend','md-user'].forEach(k=>LS(k,null));cfg=defCfg();months={};render();showLogin()};
+  token=null;['md-token','md-cache','md-pend','md-user','md-owner'].forEach(k=>LS(k,null));ownerMode=true;$('#invBtn').hidden=true;$('#invBox').classList.remove('open');lgMode='login';cfg=defCfg();months={};render();showLogin()};
 $('#expBtn').onclick=()=>{const data=JSON.stringify({app:'meu-dinheiro',exportedAt:new Date().toISOString(),cfg,months});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='meu-dinheiro-'+todayS()+'.json';document.body.appendChild(a);a.click();a.remove();
   toast('Backup baixado',null)};
@@ -708,6 +737,21 @@ $('#impGo').onclick=async()=>{let d;try{d=JSON.parse($('#impTxt').value)}catch(e
   try{await api('/api/data',{method:'PUT',body:JSON.stringify({docs,replace:true})});pend={};LS('md-pend',pend);cfg=ncfg;months={};for(const x of docs)if(x.id!=='config')months[x.id.slice(2)]=x.body;
     LS('md-cache',{cfg,months});$('#impBox').classList.remove('open');$('#impTxt').value='';render();toast('Dados importados',null)}
   catch(e){toast('Não deu para importar: '+e.message,null)}finally{$('#impGo').disabled=false}};
+const APP_URL=location.origin+'/';
+async function loadInvites(){try{const j=await api('/api/invites');
+  $('#invList').innerHTML=j.invites.length?j.invites.map(i=>`<li><div class="grow"><div class="t" style="letter-spacing:.06em">${esc(i.code)}</div><div class="small mute">${esc(i.note||'Sem nome')}${i.used_by_name?' · usado por '+esc(i.used_by_name):' · ainda não usado'}</div></div>${i.used_by_name?'<span class="tag">Usado</span>':`<button class="x" data-delinv="${esc(i.code)}" aria-label="Cancelar convite ${esc(i.code)}">×</button>`}</li>`).join(''):'<li class="empty">Nenhum convite gerado ainda.</li>'}
+  catch(e){$('#invList').innerHTML=`<li class="empty">${esc(e.message)}</li>`}}
+$('#invBtn').onclick=()=>{const o=$('#invBox').classList.toggle('open');if(o)loadInvites()};
+$('#invGo').onclick=async()=>{$('#invGo').disabled=true;
+  try{const j=await api('/api/invites',{method:'POST',body:JSON.stringify({note:$('#invNote').value})});const link=APP_URL+'?convite='+j.code;
+    const msg=`Te convidei para o Meu Dinheiro, um app para controlar seus gastos. Abra ${link} e crie sua conta (código: ${j.code}). Depois é só instalar o app pelo menu do navegador.`;
+    $('#invNew').innerHTML=`<div class="invnew"><div class="small mute">Convite${$('#invNote').value?' para '+esc($('#invNote').value):''}</div><div class="code">${esc(j.code)}</div><div class="small" style="overflow-wrap:anywhere;margin:4px 0 10px">${esc(link)}</div><div class="acct"><button id="invShare" class="go" style="margin:0;width:auto">Enviar convite</button><button id="invCopy">Copiar mensagem</button></div></div>`;
+    $('#invShare').onclick=async()=>{try{if(navigator.share){await navigator.share({title:'Meu Dinheiro',text:msg});return}}catch(e){if(e&&e.name==='AbortError')return}
+      try{await navigator.clipboard.writeText(msg);toast('Mensagem copiada. Cole no WhatsApp',null)}catch(e){toast('Copie o link acima',null)}};
+    $('#invCopy').onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast('Mensagem copiada',null)}catch(e){toast('Copie o link acima',null)}};
+    $('#invNote').value='';loadInvites()}
+  catch(e){toast('Não deu para gerar: '+e.message,null)}finally{$('#invGo').disabled=false}};
+$('#invList').onclick=async e=>{const b=e.target.closest('[data-delinv]');if(!b)return;try{await api('/api/invites?code='+encodeURIComponent(b.dataset.delinv),{method:'DELETE'});loadInvites();toast('Convite cancelado',null)}catch(err){toast(err.message,null)}};
 let deferred=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#instBtn').hidden=false});
 $('#instBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('#instBtn').hidden=true};
@@ -716,7 +760,9 @@ if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone)$('#iosH
 addEventListener('online',()=>{flush();load()});addEventListener('offline',()=>syncNote());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&token){flush();load()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-if(token){$('#whoTxt').textContent='Conectado como '+(LS('md-user')||'você');load()}else{render();showLogin()}
+if(token){$('#whoTxt').textContent='Conectado como '+(LS('md-user')||'você');$('#invBtn').hidden=!ownerMode;load();
+  api('/api/auth').then(j=>{if(j.user){ownerMode=!!j.owner;LS('md-owner',ownerMode);$('#invBtn').hidden=!ownerMode}}).catch(()=>{})}
+else{render();showLogin()}
 }
 </script>
 </body>
