@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Meu Dinheiro</title>
-<meta name="theme-color" content="#0b0d0f">
+<meta name="theme-color" content="#0b0b16">
 <meta name="description" content="Controle de entradas, gastos, contas fixas, metas, investimentos e empréstimos.">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png" type="image/png">
@@ -15,303 +15,284 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: painel de controle pessoal, direto, sem enfeite
-   IDEA: um painel de instrumentos — um mostrador grande (quanto sobrou) e faixas finas ao lado
-   PICTURE: o próprio sistema: mostrador + formulário de lançamento na primeira tela
-   COLOUR and TYPE: aço #d5dbe0, preto, branco, vermelho alarme #e8251a; Inter Tight 600 + Inter
-   LAYOUT: mostrador largo à esquerda, lançamento à direita; empilha no celular */
-:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--card:light-dark(#fff,#1f2327);--ink:light-dark(#0b0d0f,#eef1f3);--mute:light-dark(#56616b,#9aa5ae);--line:light-dark(#c3cad0,#30363c);--red:light-dark(#e8251a,#ff4a3d);--ok:light-dark(#0b0d0f,#eef1f3);--soft:light-dark(#eef1f3,#262b30)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,.num{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
-h2{font-size:22px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
-.card{background:var(--card);border-radius:14px;padding:clamp(16px,2.5vw,24px)}
+/* VOICE: app de bolso, escuro e calmo, números em destaque
+   IDEA: a tela inicial de um app de banco: saldo grande, ações redondas, extrato por dia
+   PICTURE: cartão do saldo em degradê violeta com quatro botões redondos
+   COLOUR and TYPE: noite #0b0b16, violeta #7c5cff, verde #34d399, vermelho #ff5d73; Inter Tight + Inter
+   LAYOUT: coluna de celular (até 560px) com barra de abas fixa embaixo */
+:root{color-scheme:dark;--bg:#0b0b16;--card:#15152a;--card2:#1c1c36;--line:#2a2a4a;--ink:#f3f3fb;--mute:#9b9bbb;--pri:#7c5cff;--pri2:#a78bfa;--green:#34d399;--red:#ff5d73;--amber:#f5b544;--blue:#5b8cff;--soft:#22223f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);background:radial-gradient(120% 60% at 50% -10%,#241a5c 0%,var(--bg) 55%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.num{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h2{font-size:19px}
+.app{max-width:560px;margin:0 auto;padding:0 16px 110px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
 button,input,select{font:inherit;font-size:16px;color:inherit}
-button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-weight:600}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-input,select{min-height:44px;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 12px}
+button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:0 14px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pri2);outline-offset:2px}
+input,select{min-height:46px;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:0 12px}
+input::placeholder{color:#6f6f92}
 .money{white-space:nowrap;font-variant-numeric:tabular-nums}
 .mute{color:var(--mute)}.small{font-size:14px}
+.hidev .money{filter:blur(9px);user-select:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="app">
 
 <style>
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 14px;flex-wrap:wrap}
-.top h1{font-size:clamp(26px,4vw,34px)}
-.mon{display:flex;align-items:center;gap:6px}
-.mon b{min-width:9.5em;text-align:center;font-family:"Inter Tight",Inter,sans-serif;font-size:18px}
-.mon button{width:44px;padding:0;font-size:20px}
-#note{font-size:14px;color:var(--mute);padding:0 0 8px}
+.top{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 0 10px;background:linear-gradient(var(--bg) 70%,transparent)}
+.top .hi{flex:1}
+.top .hi small{display:block;color:var(--mute);font-size:13px}
+.top .hi b{font-family:"Inter Tight",Inter,sans-serif;font-size:20px}
+.ib{width:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--card)}
+.ib svg{width:20px;height:20px}
+.mon{order:3;flex-basis:100%;justify-content:space-between;display:flex;align-items:center;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px}
+.mon button{width:36px;min-height:36px;padding:0;border:0;background:none;font-size:18px;border-radius:50%}
+.mon b{font-size:15px;text-align:center;font-weight:600}
+#note{font-size:14px;color:var(--amber);padding:0 2px 8px}
 #note:empty{display:none}
 </style>
-<div class="wrap">
-  <header class="top">
-    <h1>Meu dinheiro</h1>
-    <div class="mon"><button id="prev" aria-label="Mês anterior">‹</button><b id="mlabel">—</b><button id="next" aria-label="Próximo mês">›</button></div>
-  </header>
-  <div id="note"></div>
-</div>
+<header class="top">
+  <div class="hi"><small id="helloSub">Olá!</small><b id="hello">Meu dinheiro</b></div>
+  <div class="mon"><button id="prev" aria-label="Mês anterior">‹</button><b id="mlabel">—</b><button id="next" aria-label="Próximo mês">›</button></div>
+  <button class="ib" data-go="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <button class="ib" id="eyeBtn" aria-label="Esconder valores" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+</header>
+<div id="note"></div>
 
+<!-- ================= INÍCIO ================= -->
+<section class="view" data-view="inicio">
 <style>
-.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px}
-.dial{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:stretch}
-.big .lbl{font-size:15px;color:var(--mute)}
-.big .num{font-size:clamp(38px,6vw,60px);margin:6px 0 10px}
-.big .num.neg{color:var(--red)}
-.meter{height:12px;border-radius:6px;background:var(--soft);overflow:hidden;display:flex}
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:22px 18px 18px;background:linear-gradient(140deg,#3a2a96 0%,#24196a 45%,#15123c 100%);border:1px solid #3b3282;box-shadow:0 18px 40px -18px #5b3df0aa}
+.hero::after{content:"";position:absolute;right:-60px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#8b6cff55,transparent 70%)}
+.hero .lbl{font-size:14px;color:#c9c2ff}
+.hero .num{font-size:clamp(36px,10vw,46px);margin:6px 0 4px;position:relative;z-index:1}
+.hero .num.neg{color:#ffb3bd}
+.hero #carry{font-size:13px;color:#cfc9ff;position:relative;z-index:1}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:20px;position:relative;z-index:1}
+.act{all:unset;cursor:pointer;display:grid;justify-items:center;gap:7px;font-size:12.5px;color:#ddd8ff;text-align:center}
+.act i{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#ffffff1a;border:1px solid #ffffff26}
+.act i svg{width:24px;height:24px}
+.act:focus-visible i{outline:3px solid #fff}
+.act.g i{color:var(--green)}.act.r i{color:var(--red)}.act.b i{color:#9ec0ff}.act.y i{color:var(--amber)}
+.alerts{display:grid;gap:6px;margin-top:12px}
+.alerts:empty{display:none}
+.alert{background:#3a1622;border:1px solid #5c2333;color:#ffc2cb;border-radius:14px;padding:10px 12px;font-size:14px}
+.shorts{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;margin:14px -16px 0;padding:2px 16px 6px;scrollbar-width:none}
+.shorts::-webkit-scrollbar{display:none}
+.sc{all:unset;cursor:pointer;scroll-snap-align:start;flex:none;width:158px;border-radius:18px;padding:14px;display:grid;gap:4px;border:1px solid var(--line);background:var(--card)}
+.sc:focus-visible{outline:3px solid var(--pri2)}
+.sc i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;margin-bottom:6px}
+.sc i svg{width:19px;height:19px}
+.sc b{font-size:15px}.sc span{font-size:12.5px;color:var(--mute)}
+.sc.v{background:linear-gradient(150deg,#28205e,#18173a)}.sc.v i{background:#7c5cff33;color:var(--pri2)}
+.sc.o{background:linear-gradient(150deg,#3b2a12,#1d1a22)}.sc.o i{background:#f5b54433;color:var(--amber)}
+.sc.gr{background:linear-gradient(150deg,#11372c,#16202a)}.sc.gr i{background:#34d39933;color:var(--green)}
+.sc.bl{background:linear-gradient(150deg,#14284f,#161b33)}.sc.bl i{background:#5b8cff33;color:#9ec0ff}
+.month{margin-top:14px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.trio span{display:block;font-size:12.5px;color:var(--mute)}
+.trio b{font-family:"Inter Tight",Inter,sans-serif;font-size:clamp(14px,4.4vw,17px)}
+.trio .g{color:var(--green)}.trio .r{color:var(--red)}
+.meter{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;display:flex;margin:14px 0 6px}
 .meter i{display:block;height:100%}
-.strips{display:grid;gap:8px}
-.strip{border-left:4px solid var(--ink);padding:4px 0 4px 12px}
-.strip.r{border-color:var(--red)}.strip.g{border-color:var(--mute)}.strip.b{border-color:light-dark(#1d7a46,#4cc483)}
-.strip span{display:block;font-size:13px;color:var(--mute)}
-.strip b{font-family:"Inter Tight",Inter,sans-serif;font-size:22px}
-.alerts{margin-top:16px;display:grid;gap:6px}
-.alert{background:light-dark(#fde8e6,#3a1d1b);color:light-dark(#8a140c,#ffb3ad);border-radius:8px;padding:8px 12px;font-size:14px}
-.add .tog{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
-.tog button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
-.add label{display:block;font-size:14px;color:var(--mute);margin:8px 0 4px}
-.add .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.add .val{font-family:"Inter Tight",Inter,sans-serif;font-size:26px;min-height:54px}
-.go{width:100%;margin-top:14px;background:var(--red);color:#fff;border-color:var(--red);min-height:50px;font-size:17px}
-@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.dial{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:12.5px;border-radius:999px;padding:4px 10px;background:var(--soft);color:var(--mute)}
+.chip b{color:var(--ink);font-weight:600}
+.txhd{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 10px}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:10px}
+.tabs button{flex:1;min-height:38px;border:0;background:none;border-radius:999px;font-size:14px;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--pri);color:#fff}
+#q{display:none;margin-bottom:10px}#q.open{display:block}
+.day{font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:14px 4px 6px}
+.txl{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.txl li{display:flex;align-items:center;gap:12px;padding:11px 12px;border-top:1px solid var(--line)}
+.txl li:first-child{border-top:0}
+.ico{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--pri2)}
+.ico svg{width:20px;height:20px}
+.ico.in{background:#34d39922;color:var(--green)}.ico.out{background:#ff5d7322;color:var(--red)}.ico.inv{background:#5b8cff22;color:#9ec0ff}.ico.sav{background:#f5b54422;color:var(--amber)}
+.txl .grow{flex:1}
+.txl .t{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amt{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;font-size:15px}
+.amt.in{color:var(--green)}.amt.out{color:var(--red)}.amt.inv{color:#9ec0ff}
+.x{width:34px;min-height:34px;padding:0;border:0;background:none;color:var(--mute);font-size:20px}
+.empty{color:var(--mute);font-size:15px;padding:14px}
 </style>
-<section class="wrap hero">
-  <div class="card">
-    <div class="dial">
-      <div class="big">
-        <div class="lbl">Saldo em conta</div>
-        <div class="num money" id="left">R$ 0,00</div>
-        <div class="meter" aria-hidden="true"><i id="mOut" style="background:var(--red)"></i><i id="mSav" style="background:var(--mute)"></i><i id="mInv" style="background:light-dark(#1d7a46,#4cc483)"></i></div>
-        <div class="small mute" id="mtxt" style="margin-top:6px">Sem lançamentos ainda</div>
-        <div class="small" id="carry" style="margin-top:6px"></div>
-      </div>
-      <div class="strips">
-        <div class="strip"><span>Entrou</span><b class="money" id="sIn">R$ 0,00</b></div>
-        <div class="strip r"><span>Gastou</span><b class="money" id="sOut">R$ 0,00</b></div>
-        <div class="strip g"><span>Guardou em metas</span><b class="money" id="sSav">R$ 0,00</b></div>
-        <div class="strip b"><span>Investiu</span><b class="money" id="sInv">R$ 0,00</b></div>
-      </div>
+  <div class="hero">
+    <div class="lbl">Saldo disponível</div>
+    <div class="num money" id="left">R$ 0,00</div>
+    <div id="carry"></div>
+    <div class="acts">
+      <button class="act g" data-quick="in"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></i>Receita</button>
+      <button class="act r" data-quick="out"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></i>Despesa</button>
+      <button class="act b" data-quick="inv"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></i>Investir</button>
+      <button class="act y" data-go="plano"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i>Relatório</button>
     </div>
-    <div class="alerts" id="alerts"></div>
+  </div>
+  <div class="alerts" id="alerts"></div>
+
+  <div class="shorts" id="shorts"></div>
+
+  <div class="card month">
+    <div class="trio">
+      <div><span>Receitas</span><b class="money g" id="sIn">R$ 0,00</b></div>
+      <div><span>Despesas</span><b class="money r" id="sOut">R$ 0,00</b></div>
+      <div><span>Sobrou</span><b class="money" id="sBal">R$ 0,00</b></div>
+    </div>
+    <div class="meter" aria-hidden="true"><i id="mOut" style="background:var(--red)"></i><i id="mSav" style="background:var(--amber)"></i><i id="mInv" style="background:var(--blue)"></i></div>
+    <div class="small mute" id="mtxt">Sem lançamentos ainda</div>
+    <div class="chips"><span class="chip">Guardado <b class="money" id="sSav">R$ 0,00</b></span><span class="chip">Investido <b class="money" id="sInv">R$ 0,00</b></span></div>
   </div>
 
-  <form class="card add" id="fAdd" autocomplete="off">
-    <div class="tog"><button type="button" id="tOut" aria-pressed="true">Gasto</button><button type="button" id="tIn" aria-pressed="false">Entrada</button></div>
-    <label for="aVal">Valor (R$)</label>
-    <input id="aVal" class="val" inputmode="decimal" placeholder="0,00" required>
-    <div class="row">
-      <div><label for="aCat">Categoria</label><select id="aCat"></select></div>
-      <div><label for="aDate">Data</label><input id="aDate" type="date" required></div>
-    </div>
-    <label for="aDesc">Descrição</label>
-    <input id="aDesc" placeholder="Ex.: iFood, gasolina, mercado" maxlength="80">
-    <button class="go" type="submit" id="aGo">Lançar gasto</button>
-  </form>
+  <div class="txhd"><h2>Transações recentes</h2><button class="ib" id="qBtn" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div>
+  <input id="q" placeholder="Buscar lançamento" aria-label="Buscar lançamentos">
+  <div class="tabs" role="tablist"><button role="tab" data-tab="all" aria-selected="true">Tudo</button><button role="tab" data-tab="in" aria-selected="false">Receitas</button><button role="tab" data-tab="out" aria-selected="false">Despesas</button></div>
+  <div id="txList"></div>
 </section>
 
+<!-- ================= PLANO ================= -->
+<section class="view" data-view="plano" hidden>
 <style>
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
-@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.vt{font-size:26px;margin:6px 2px 14px}
 .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.hd button{min-height:40px;font-size:15px}
-.list{list-style:none;margin:0;padding:0}
-.list li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.list li:first-child{border-top:0}
-.list .grow{flex:1}
-.list .t{font-weight:600}
-.chk{width:44px;height:44px;flex:none;border-radius:50%;padding:0;font-size:18px}
-.chk.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
-.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--soft);white-space:nowrap}
-.tag.r{background:var(--red);color:#fff}
-.x{width:36px;min-height:36px;padding:0;border:0;background:none;color:var(--mute);font-size:20px}
-.mini{display:none;gap:8px;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);margin-bottom:12px;padding:12px;border-radius:10px;background:var(--soft)}
-.mini.open{display:grid}
-.mini input,.mini select{background:var(--card)}
-.mini .full{grid-column:1/-1}
-.empty{color:var(--mute);font-size:15px;padding:8px 0}
-@media(max-width:520px){.mini{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mini .n{grid-column:1/-1}}
-</style>
-<style>
-.pat{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px;align-items:center}
-.pat .num{font-size:clamp(32px,5vw,46px);margin-top:4px}
-.pbar{height:16px;border-radius:8px;background:var(--soft);overflow:hidden;display:flex;margin-bottom:10px}
-.pbar i{display:block;height:100%}
-.pparts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.pparts div{border-left:4px solid var(--ink);padding-left:10px}
-.pparts span{display:block;font-size:13px;color:var(--mute)}
-.pparts b{font-family:"Inter Tight",Inter,sans-serif;font-size:19px}
-@media(max-width:720px){.pat{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:420px){.pparts{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="wrap">
-  <div class="card pat">
-    <div><span class="small mute">Seu patrimônio (tudo que você juntou)</span><div class="num money" id="pTot">R$ 0,00</div><div class="small mute" id="pVar"></div></div>
-    <div>
-      <div class="pbar" aria-hidden="true"><i id="pbC" style="background:var(--ink)"></i><i id="pbS" style="background:var(--mute)"></i><i id="pbI" style="background:light-dark(#1d7a46,#4cc483)"></i></div>
-      <div class="pparts">
-        <div><span>Saldo em conta</span><b class="money" id="pC">R$ 0,00</b></div>
-        <div style="border-color:var(--mute)"><span>Reserva e metas</span><b class="money" id="pS">R$ 0,00</b></div>
-        <div style="border-color:light-dark(#1d7a46,#4cc483)"><span>Investido</span><b class="money" id="pI">R$ 0,00</b></div>
-      </div>
-      <div class="small" id="pD" style="margin-top:10px;color:var(--red)"></div>
-    </div>
-  </div>
-</section>
-
-<section class="wrap grid2">
-  <div class="card">
-    <div class="hd"><div><h2>Contas fixas</h2><div class="small mute" id="fxSum"></div></div><button id="fxAddBtn">+ Conta fixa</button></div>
-    <form class="mini" id="fxForm">
-      <input class="n" id="fxName" placeholder="Nome (ex.: aluguel)" required maxlength="50">
-      <input id="fxVal" inputmode="decimal" placeholder="Valor" required>
-      <input id="fxDay" type="number" min="1" max="31" placeholder="Dia venc." required aria-label="Dia do vencimento">
-      <select id="fxCat" style="grid-column:span 2" aria-label="Categoria"></select>
-      <input id="fxParc" type="number" min="1" max="120" placeholder="Parcelas" aria-label="Parcelas restantes (vazio se for mensal)">
-      <div class="full small mute">Parcelas: deixe vazio se a conta é todo mês. Se for parcelado, coloque quantas faltam a partir do mês que está aberto.</div>
-      <button class="full go" style="margin:0" type="submit" id="fxGo">Salvar conta fixa</button>
-    </form>
-    <ul class="list" id="fxList"></ul>
-  </div>
-
-  <div class="card">
-    <div class="hd"><div><h2>Plano do mês</h2><div class="small mute" id="planSub"></div></div><button id="planBtn">Editar plano</button></div>
-    <div id="planEdit" class="pe"></div>
-    <div id="lims"></div>
-  </div>
-</section>
-
-<style>
-.lim{padding:9px 0;border-top:1px solid var(--line)}
+.hd button{min-height:38px;font-size:14px;border-radius:999px}
+.stack>*+*{margin-top:12px}
+.lim{padding:10px 0;border-top:1px solid var(--line)}
 .lim:first-child{border-top:0}
 .lim .l1{display:flex;justify-content:space-between;gap:10px;font-size:15px}
-.lim .bar{height:10px;border-radius:5px;background:var(--soft);margin-top:6px;position:relative;overflow:hidden}
-.lim .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);border-radius:5px}
-.lim .bar i.over{background:var(--red)}
-.lim input{min-height:40px;max-width:9em;text-align:right}
-.lim .bar i.ok{background:light-dark(#1d7a46,#4cc483)}
+.lim .l1>.money{white-space:normal;text-align:right}
+.lim .bar{height:8px;border-radius:4px;background:var(--soft);margin-top:7px;position:relative;overflow:hidden}
+.lim .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--pri);border-radius:4px}
+.lim .bar i.over{background:var(--red)}.lim .bar i.ok{background:var(--green)}
 .lim .pct{font-size:12px;font-weight:600;color:var(--mute);margin-left:6px}
-.pe{display:none;background:var(--soft);border-radius:10px;padding:12px;margin-bottom:12px}
+.pe{display:none;background:var(--soft);border-radius:14px;padding:12px;margin-bottom:12px}
 .pe.open{display:block}
 .pe .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
 .pe label{font-size:13px;color:var(--mute)}
 .pe input{background:var(--card);min-height:40px}
-.pe table{width:100%;border-collapse:collapse;font-size:15px}
-.pe th{font-size:12px;color:var(--mute);font-weight:600;text-align:right;padding:4px}
+.pe table{width:100%;border-collapse:collapse;font-size:14px}
+.pe th{font-size:11.5px;color:var(--mute);font-weight:600;text-align:right;padding:4px}
 .pe th:first-child{text-align:left}
-.pe td{padding:3px 4px}.pe td input{text-align:right;max-width:5.5em;margin-left:auto;display:block}
+.pe td{padding:3px 4px}.pe td input{text-align:right;max-width:5.2em;margin-left:auto;display:block}
 .pe tfoot td{font-weight:700;text-align:right;padding-top:8px}.pe tfoot td:first-child{text-align:left}
 .pe .bad{color:var(--red)}
-.fxn{all:unset;cursor:pointer;display:block;flex:1}
-.fxn:focus-visible{outline:3px solid var(--red);outline-offset:2px;border-radius:4px}
+.go{width:100%;margin-top:12px;background:var(--pri);color:#fff;border-color:var(--pri);min-height:50px;font-size:16px;border-radius:14px}
+.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{font-size:13px;color:var(--mute);display:flex;gap:12px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+</style>
+  <h1 class="vt">Plano e relatório</h1>
+  <div class="stack">
+    <div class="card">
+      <div class="hd"><div><h2>Plano do mês</h2><div class="small mute" id="planSub"></div></div><button id="planBtn">Editar plano</button></div>
+      <div id="planEdit" class="pe"></div>
+      <div id="lims"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin-bottom:6px">Para onde foi o dinheiro</h2>
+      <div id="cats"></div>
+    </div>
+    <div class="card">
+      <div class="hd" style="margin-bottom:6px"><h2>Últimos 6 meses</h2></div>
+      <div class="legend"><span><i style="background:var(--green)"></i>Receitas</span><span><i style="background:var(--red)"></i>Despesas</span><span><i style="background:var(--pri2);height:3px"></i>Patrimônio</span></div>
+      <div class="fig"><svg id="ch" style="color:var(--ink)"></svg></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= OBJETIVOS ================= -->
+<section class="view" data-view="objetivos" hidden>
+<style>
+.pat .num{font-size:clamp(30px,8vw,38px);margin:4px 0}
+.pbar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden;display:flex;margin:12px 0 10px}
+.pbar i{display:block;height:100%}
+.pparts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pparts div{border-left:3px solid var(--pri2);padding-left:8px}
+.pparts span{display:block;font-size:12px;color:var(--mute)}
+.pparts b{font-family:"Inter Tight",Inter,sans-serif;font-size:15px}
 .goal{padding:12px 0;border-top:1px solid var(--line)}
 .goal:first-child{border-top:0}
-.goal .bar{height:14px;border-radius:7px;background:var(--soft);overflow:hidden;margin:8px 0}
-.goal .bar i{display:block;height:100%;background:var(--ink)}
-.goal .act{display:flex;gap:8px}
-.goal .act input{max-width:9em;min-height:40px}
-.goal .act button{min-height:40px}
+.goal .bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden;margin:8px 0}
+.goal .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pri),var(--pri2))}
+.goal .act2{display:flex;gap:8px}
+.goal .act2 input{max-width:9em;min-height:40px}.goal .act2 button{min-height:40px}
+.inv-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;align-items:end;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.ivmeta .l1{display:flex;justify-content:space-between;gap:8px}
+.ivmeta .bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin:6px 0}
+.ivmeta .bar i{display:block;height:100%;background:var(--blue)}
+.ivmeta .bar i.done{background:var(--green)}
+.grp{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;font-size:15px;display:flex;justify-content:space-between;margin:12px 0 0}
+@media(max-width:400px){.inv-top{grid-template-columns:minmax(0,1fr)}}
 </style>
+  <h1 class="vt">Objetivos</h1>
+  <div class="stack">
+    <div class="card pat">
+      <span class="small mute">Seu patrimônio (tudo que você juntou)</span>
+      <div class="num money" id="pTot">R$ 0,00</div>
+      <div class="small mute" id="pVar"></div>
+      <div class="pbar" aria-hidden="true"><i id="pbC" style="background:var(--pri2)"></i><i id="pbS" style="background:var(--amber)"></i><i id="pbI" style="background:var(--blue)"></i></div>
+      <div class="pparts">
+        <div><span>Em conta</span><b class="money" id="pC">R$ 0,00</b></div>
+        <div style="border-color:var(--amber)"><span>Reserva e metas</span><b class="money" id="pS">R$ 0,00</b></div>
+        <div style="border-color:var(--blue)"><span>Investido</span><b class="money" id="pI">R$ 0,00</b></div>
+      </div>
+      <div class="small" id="pD" style="margin-top:10px;color:var(--red)"></div>
+    </div>
+    <div class="card">
+      <div class="hd"><div><h2>Metas de economia</h2><div class="small mute">Guarde primeiro, gaste depois</div></div><button id="glAddBtn">+ Meta</button></div>
+      <div id="goals"></div>
+    </div>
+    <div class="card">
+      <div class="hd"><div><h2>Investimentos</h2><div class="small mute" id="ivSub">Renda fixa, ações e FIIs</div></div><button id="ivAddBtn">+ Aporte</button></div>
+      <div class="inv-top">
+        <div><span class="small mute">Total investido</span><div class="num money" id="ivTot" style="font-size:28px;margin-top:4px">R$ 0,00</div></div>
+        <div class="ivmeta"><div class="l1 small"><span>Aporte do mês</span><span class="money" id="ivMonth">—</span></div><div class="bar"><i id="ivBar"></i></div></div>
+      </div>
+      <div id="ivTypes"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CONTAS ================= -->
+<section class="view" data-view="contas" hidden>
 <style>
-.loans{margin-top:14px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list .grow{flex:1}.list .t{font-weight:600}
+.chk{width:42px;height:42px;min-height:42px;flex:none;border-radius:50%;padding:0;font-size:17px}
+.chk.on{background:var(--green);color:#06281c;border-color:var(--green)}
+.tag{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);white-space:nowrap;color:var(--mute)}
+.tag.r{background:#ff5d7333;color:#ffb3bd}
+.fxn{all:unset;cursor:pointer;display:block;flex:1}
+.fxn:focus-visible{outline:3px solid var(--pri2);border-radius:6px}
 .ln{padding:12px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
 .ln:first-child{border-top:0}
-.ln .bar{grid-column:1/-1;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
-.ln .bar i{display:block;height:100%;background:var(--ink)}
-.ln .act{grid-column:1/-1;display:flex;gap:8px;align-items:center}
-.ln .act input{max-width:9em;min-height:40px}.ln .act button{min-height:40px}
-.ln.done{opacity:.6}
-#lnForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-#lnForm label{font-size:13px;color:var(--mute);display:block;margin-bottom:2px}
+.ln .bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.ln .bar i{display:block;height:100%;background:var(--green)}
+.ln .act2{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+.ln .act2 input{max-width:8.5em;min-height:40px}.ln .act2 button{min-height:40px}
+.ln.done{opacity:.55}
 </style>
-<section class="wrap loans">
-  <div class="card">
-    <div class="hd"><div><h2>Empréstimos</h2><div class="small mute" id="lnSub">Dinheiro que você pegou e precisa devolver</div></div><button id="lnAddBtn">+ Empréstimo</button></div>
-    <form class="mini" id="lnForm">
-      <div class="full"><label for="lnWho">De quem</label><input id="lnWho" placeholder="Ex.: João, banco, empresa" required maxlength="50"></div>
-      <div><label for="lnGot">Valor que pegou</label><input id="lnGot" inputmode="decimal" placeholder="0,00" required></div>
-      <div><label for="lnDate">Data que pegou</label><input id="lnDate" type="date" required></div>
-      <div><label for="lnOwe">Valor a devolver</label><input id="lnOwe" inputmode="decimal" placeholder="Igual, se sem juros"></div>
-      <div><label for="lnDue">Data do pagamento</label><input id="lnDue" type="date" required></div>
-      <div class="full small mute">O valor que você pegou entra no seu saldo. O aviso aparece 7 dias antes do pagamento.</div>
-      <button class="full go" style="margin:0" type="submit">Registrar empréstimo</button>
-    </form>
-    <div id="lnList"></div>
-  </div>
-</section>
-
-<section class="wrap grid2">
-  <div class="card">
-    <div class="hd"><div><h2>Metas de economia</h2><div class="small mute">Guarde primeiro, gaste depois</div></div><button id="glAddBtn">+ Meta</button></div>
-    <form class="mini" id="glForm">
-      <input class="n" id="glName" placeholder="Nome (ex.: reserva de emergência)" required maxlength="50">
-      <input id="glVal" inputmode="decimal" placeholder="Quanto quer juntar" required style="grid-column:span 2">
-      <button class="full go" style="margin:0" type="submit">Criar meta</button>
-    </form>
-    <div id="goals"></div>
-  </div>
-
-  <div class="card">
-    <div class="hd"><div><h2>Investimentos</h2><div class="small mute" id="ivSub">Renda fixa, ações e FIIs</div></div><button id="ivAddBtn">+ Aporte</button></div>
-    <form class="mini" id="ivForm">
-      <select class="n" id="ivType"></select>
-      <input id="ivVal" inputmode="decimal" placeholder="Valor" required>
-      <input id="ivDate" type="date" required>
-      <input class="full" id="ivName" placeholder="Onde (ex.: CDB Nubank, PETR4, MXRF11)" maxlength="50">
-      <button class="full go" style="margin:0" type="submit">Registrar aporte</button>
-    </form>
-    <div class="inv-top">
-      <div><span class="small mute">Total investido</span><div class="num money" id="ivTot" style="font-size:32px;margin-top:4px">R$ 0,00</div></div>
-      <div class="ivmeta">
-        <div class="l1 small"><span>Aporte do mês</span><span class="money" id="ivMonth">—</span></div>
-        <div class="bar"><i id="ivBar"></i></div>
-      </div>
+  <h1 class="vt">Contas e empréstimos</h1>
+  <div class="stack">
+    <div class="card">
+      <div class="hd"><div><h2>Contas fixas</h2><div class="small mute" id="fxSum"></div></div><button id="fxAddBtn">+ Conta</button></div>
+      <ul class="list" id="fxList"></ul>
     </div>
-    <div id="ivTypes"></div>
+    <div class="card">
+      <div class="hd"><div><h2>Empréstimos</h2><div class="small mute" id="lnSub">Dinheiro que você pegou e precisa devolver</div></div><button id="lnAddBtn">+ Empréstimo</button></div>
+      <div id="lnList"></div>
+    </div>
   </div>
 </section>
 
-<style>
-.inv-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;align-items:end;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:6px}
-.ivmeta .l1{display:flex;justify-content:space-between;gap:8px}
-.ivmeta .bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden;margin:6px 0 8px}
-.ivmeta .bar i{display:block;height:100%;background:var(--ink)}
-.ivmeta .bar i.done{background:light-dark(#1d7a46,#4cc483)}
-.row-meta{display:flex;gap:6px}.row-meta input,.row-meta button{min-height:40px;font-size:15px}.row-meta button{flex:none}
-.grp{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;font-size:15px;display:flex;justify-content:space-between;margin:12px 0 0}
-@media(max-width:520px){.inv-top{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section class="wrap grid2">
-  <div class="card">
-    <div class="hd"><div><h2>Últimos 6 meses</h2><div class="small"><span style="display:inline-block;width:10px;height:10px;background:var(--ink);border-radius:2px"></span> Entrou &nbsp; <span style="display:inline-block;width:10px;height:10px;background:var(--red);border-radius:2px"></span> Gastou &nbsp; <span style="display:inline-block;width:14px;height:3px;background:light-dark(#1d7a46,#4cc483);vertical-align:middle"></span> Patrimônio</div></div></div>
-    <div class="fig" style="position:relative;min-height:240px"><svg id="ch" style="position:absolute;inset:0;width:100%;height:100%;color:var(--ink)"></svg></div>
-  </div>
-  <div class="card">
-    <h2 style="margin-bottom:8px">Para onde foi o dinheiro</h2>
-    <div id="cats"></div>
-  </div>
-</section>
-
-<style>
-.txs .amt{font-family:"Inter Tight",Inter,sans-serif;font-weight:600}
-.txs .amt.out{color:var(--red)}
-.srch{max-width:16em}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--card);border-radius:12px;padding:8px 8px 8px 16px;display:none;gap:10px;align-items:center;z-index:5;max-width:92vw}
-.toast.on{display:flex}
-.toast button{background:none;color:inherit;border-color:currentColor;min-height:38px}
-footer{padding:20px 0 40px;font-size:13px;color:var(--mute)}
-</style>
-<section class="wrap" style="margin-top:14px">
-  <div class="card txs">
-    <div class="hd"><h2>Lançamentos do mês</h2><input class="srch" id="q" placeholder="Buscar" aria-label="Buscar lançamentos"></div>
-    <ul class="list" id="txList"></ul>
-  </div>
-</section>
-
+<!-- ================= AJUSTES ================= -->
+<section class="view" data-view="ajustes" hidden>
+  <h1 class="vt">Ajustes</h1>
+  <div class="stack">
 <style>
 .acct{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .acct .who{flex:1;min-width:12em}
@@ -327,7 +308,6 @@ footer{padding:20px 0 40px;font-size:13px;color:var(--mute)}
 .login label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 .login .err{color:var(--red);font-size:14px;min-height:1.4em;margin-top:8px}
 </style>
-<section class="wrap" style="margin-top:14px">
   <div class="card">
     <div class="acct">
       <div class="who"><h2 style="font-size:18px">Conta</h2><div class="small mute" id="whoTxt">—</div></div>
@@ -351,8 +331,110 @@ footer{padding:20px 0 40px;font-size:13px;color:var(--mute)}
       <div class="acct" style="margin-top:8px"><button class="go" id="impGo" style="margin:0;flex:1">Substituir meus dados por estes</button><button id="impCancel">Cancelar</button></div>
     </div>
   </div>
+
+
+    <p class="small mute" id="foot" style="padding:0 4px">Seus dados ficam salvos na nuvem e neste celular para funcionar sem internet.</p>
+  </div>
 </section>
-<footer class="wrap" id="foot">Seus dados ficam salvos na nuvem e neste celular para funcionar sem internet.</footer>
+
+</div>
+
+<!-- ================= FORMULÁRIOS (abrem na folha de baixo) ================= -->
+<style>
+.mini{display:none;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.mini.open{display:grid}
+.mini .full,.mini .n{grid-column:1/-1}
+.mini label,.add label{display:block;font-size:13px;color:var(--mute);margin:0 0 4px}
+.add .tog{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:14px;margin-bottom:14px}
+.tog button{border:0;background:none;min-height:40px;border-radius:10px;color:var(--mute)}
+.tog #tOut[aria-pressed=true]{background:var(--red);color:#fff}
+.tog #tIn[aria-pressed=true]{background:var(--green);color:#06281c}
+.add .val{font-family:"Inter Tight",Inter,sans-serif;font-size:34px;min-height:64px;text-align:center;background:none;border:0;border-bottom:2px solid var(--line);border-radius:0;margin-bottom:12px}
+.add .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+.sheet{position:fixed;inset:0;z-index:8;display:none}
+.sheet.on{display:block}
+.sheet .bd{position:absolute;inset:0;background:#05050ccc}
+.sheet .pn{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 10px}
+.sheet .sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+</style>
+<div class="sheet" id="sheet" aria-hidden="true">
+  <div class="bd" id="sheetBd"></div>
+  <div class="pn" role="dialog" aria-modal="true" aria-labelledby="sheetT">
+    <div class="grab"></div>
+    <div class="sh"><h2 id="sheetT">Novo lançamento</h2><button class="x" id="sheetX" aria-label="Fechar">×</button></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+<div hidden id="formPark">
+  <form class="add" id="fAdd" autocomplete="off">
+    <div class="tog"><button type="button" id="tOut" aria-pressed="true">Despesa</button><button type="button" id="tIn" aria-pressed="false">Receita</button></div>
+    <input id="aVal" class="val" inputmode="decimal" placeholder="R$ 0,00" required aria-label="Valor">
+    <div class="row">
+      <div><label for="aCat">Categoria</label><select id="aCat"></select></div>
+      <div><label for="aDate">Data</label><input id="aDate" type="date" required></div>
+    </div>
+    <label for="aDesc">Descrição</label>
+    <input id="aDesc" placeholder="Ex.: mercado, gasolina, iFood" maxlength="80">
+    <button class="go" type="submit" id="aGo">Lançar despesa</button>
+  </form>
+  <form class="mini" id="fxForm">
+    <div class="n"><label for="fxName">Nome</label><input id="fxName" placeholder="Ex.: aluguel" required maxlength="50"></div>
+    <div><label for="fxVal">Valor</label><input id="fxVal" inputmode="decimal" placeholder="0,00" required></div>
+    <div><label for="fxDay">Dia do vencimento</label><input id="fxDay" type="number" min="1" max="31" required></div>
+    <div><label for="fxCat">Categoria</label><select id="fxCat"></select></div>
+    <div><label for="fxParc">Parcelas restantes</label><input id="fxParc" type="number" min="1" max="120" placeholder="Vazio = todo mês"></div>
+    <div class="full small mute">Se for parcelado, coloque quantas parcelas faltam a partir do mês aberto.</div>
+    <button class="full go" style="margin:0" type="submit" id="fxGo">Salvar conta fixa</button>
+  </form>
+  <form class="mini" id="lnForm">
+    <div class="full"><label for="lnWho">De quem</label><input id="lnWho" placeholder="Ex.: João, banco, empresa" required maxlength="50"></div>
+    <div><label for="lnGot">Valor que pegou</label><input id="lnGot" inputmode="decimal" placeholder="0,00" required></div>
+    <div><label for="lnDate">Data que pegou</label><input id="lnDate" type="date" required></div>
+    <div><label for="lnOwe">Valor a devolver</label><input id="lnOwe" inputmode="decimal" placeholder="Igual, se sem juros"></div>
+    <div><label for="lnDue">Data do pagamento</label><input id="lnDue" type="date" required></div>
+    <div class="full small mute">O valor entra no seu saldo. O aviso aparece 7 dias antes do pagamento.</div>
+    <button class="full go" style="margin:0" type="submit">Registrar empréstimo</button>
+  </form>
+  <form class="mini" id="glForm">
+    <div class="n"><label for="glName">Nome da meta</label><input id="glName" placeholder="Ex.: reserva de emergência" required maxlength="50"></div>
+    <div class="n"><label for="glVal">Quanto quer juntar</label><input id="glVal" inputmode="decimal" placeholder="0,00" required></div>
+    <button class="full go" style="margin:0" type="submit">Criar meta</button>
+  </form>
+  <form class="mini" id="ivForm">
+    <div class="n"><label for="ivType">Tipo</label><select id="ivType"></select></div>
+    <div><label for="ivVal">Valor</label><input id="ivVal" inputmode="decimal" placeholder="0,00" required></div>
+    <div><label for="ivDate">Data</label><input id="ivDate" type="date" required></div>
+    <div class="full"><label for="ivName">Onde</label><input id="ivName" placeholder="Ex.: CDB Nubank, PETR4, MXRF11" maxlength="50"></div>
+    <button class="full go" style="margin:0" type="submit">Registrar aporte</button>
+  </form>
+</div>
+
+<!-- ================= BARRA DE ABAS ================= -->
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:0 12px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
+.nav .in{pointer-events:auto;max-width:536px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;background:#15152aee;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:6px}
+.nav button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;font-size:11.5px;color:var(--mute);padding:6px 0;border-radius:14px}
+.nav button svg{width:22px;height:22px}
+.nav button[aria-current=page]{color:#fff}
+.nav button[aria-current=page] svg{color:var(--pri2)}
+.nav button:focus-visible{outline:2px solid var(--pri2)}
+.nav .fab{display:grid;place-items:center}
+.nav .fab span{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(140deg,#8b6cff,#5b3df0);color:#fff;margin-top:-26px;box-shadow:0 10px 24px -8px #7c5cffcc;border:4px solid var(--bg)}
+.nav .fab svg{width:26px;height:26px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f3f3fb;color:#0b0b16;border-radius:14px;padding:8px 8px 8px 16px;display:none;gap:10px;align-items:center;z-index:9;max-width:92vw;font-size:14px}
+.toast.on{display:flex}
+.toast button{background:none;color:inherit;border-color:#0b0b1633;min-height:36px}
+</style>
+<nav class="nav" aria-label="Navegação"><div class="in">
+  <button data-go="inicio" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+  <button data-go="plano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Plano</button>
+  <button class="fab" id="fab" aria-label="Novo lançamento"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></button>
+  <button data-go="objetivos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>Objetivos</button>
+  <button data-go="contas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Contas</button>
+</div></nav>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Desfazer</button></div>
 <div class="login" id="login" hidden>
   <form class="card" id="loginForm" autocomplete="on">
     <img src="/icon-192.png" width="56" height="56" alt="" style="border-radius:12px">
@@ -366,7 +448,6 @@ footer{padding:20px 0 40px;font-size:13px;color:var(--mute)}
     <button type="button" class="linkbtn" id="lgSwitch">Recebi um convite: criar minha conta</button>
   </form>
 </div>
-<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Desfazer</button></div>
 
 <script>
 {
@@ -443,7 +524,7 @@ function note(t){$('#note').textContent=t}
 /* ---------- render ---------- */
 let onboarded=false;
 function render(){
-  if(!cfg.income&&!onboarded){onboarded=true;editPlan=true;setTimeout(()=>{note('Comece aqui: coloque sua renda líquida e o dia do salário em "Plano do mês" e ajuste as porcentagens.');const e=$('#peInc');if(e){e.scrollIntoView({block:'center'});e.focus()}},300)}
+  if(!cfg.income&&!onboarded){onboarded=true;editPlan=true;setTimeout(()=>{showView('plano');note('Comece aqui: coloque sua renda líquida e o dia do salário em "Plano do mês" e ajuste as porcentagens.');const e=$('#peInc');if(e){e.scrollIntoView({block:'center'});e.focus()}},300)}
   const [y,m]=[+cur.slice(0,4),+cur.slice(5)];
   $('#mlabel').textContent=MN[m-1]+' '+y;
   const s=sum(cur);
@@ -454,11 +535,12 @@ function render(){
   $('#pTot').textContent=brl(B.tot);$('#pC').textContent=brl(B.c);$('#pS').textContent=brl(B.sv);$('#pI').textContent=brl(B.iv);
   const pb=Math.max(1,Math.max(0,B.c)+B.sv+B.iv);$('#pbC').style.width=Math.max(0,B.c)/pb*100+'%';$('#pbS').style.width=B.sv/pb*100+'%';$('#pbI').style.width=B.iv/pb*100+'%';
   const dv=B.tot-prev.tot;$('#pVar').textContent=dv?`${dv>0?'Cresceu':'Diminuiu'} ${brl(Math.abs(dv))} em ${MN[m-1].toLowerCase()}`:'Mesmo valor do mês anterior';
+  const bal=s.left;$('#sBal').textContent=brl(bal);$('#sBal').style.color=bal<0?'var(--red)':'var(--ink)';
   $('#sIn').textContent=brl(s.inc);$('#sOut').textContent=brl(s.out);$('#sSav').textContent=brl(s.sav);$('#sInv').textContent=brl(s.inv);
   const base=Math.max(s.inc,s.out+s.sav+s.inv,1);
   $('#mOut').style.width=(s.out/base*100)+'%';$('#mSav').style.width=(s.sav/base*100)+'%';$('#mInv').style.width=(s.inv/base*100)+'%';
   $('#mtxt').textContent=s.inc?`Você gastou ${Math.round(s.out/s.inc*100)}% do que entrou${s.sav+s.inv?` e separou ${Math.round((s.sav+s.inv)/s.inc*100)}% entre reserva e investimentos`:''}`:(s.out?'Lance sua entrada (salário) para ver quanto sobra':'Sem lançamentos ainda');
-  renderSelects();renderFixed();renderPlan();renderLoans();renderGoals();renderInv();renderCats();renderTx();renderAlerts();draw();
+  renderSelects();renderFixed();renderPlan();renderShort();renderLoans();renderGoals();renderInv();renderCats();renderTx();renderAlerts();draw();
 }
 
 function renderSelects(){
@@ -566,16 +648,45 @@ function renderCats(){
     :'<div class="empty">Seus gastos por categoria aparecem aqui.</div>';
 }
 
+const IC={
+  in:'<path d="M12 19V5M5 12l7-7 7 7"/>',out:'<path d="M12 5v14M5 12l7 7 7-7"/>',
+  home:'<path d="M3 11l9-7 9 7v9H3z"/>',cart:'<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.5 12h12L22 7H6.2"/>',
+  car:'<path d="M5 16l1.5-6h11L19 16"/><rect x="3" y="16" width="18" height="4" rx="1"/><circle cx="7" cy="20" r="1"/><circle cx="17" cy="20" r="1"/>',
+  phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',heart:'<path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/>',
+  smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',bag:'<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',dot:'<circle cx="12" cy="12" r="3"/>',trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  piggy:'<path d="M19 11a7 6 0 1 1-13 0 7 6 0 0 1 13 0z"/><path d="M12 7V4M9 21v-3M16 21v-3"/>',hand:'<path d="M3 13h4l3 3h5a2 2 0 0 0 0-4h-3M7 13V9l5-3 7 4"/>'};
+const CATIC={aluguel:'home',moradia:'home',casa:'bolt',celular:'phone',alimentacao:'cart',transporte:'car',lazer:'smile',saude:'heart',compras:'bag'};
+const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.dot}</svg>`;
+function txIcon(x){if(x.type==='in')return['in','in'];if(x.type==='loan')return['in','hand'];if(x.type==='inv')return['inv','trend'];if(x.type==='save')return['sav','piggy'];if(x.type==='loanpay')return['out','hand'];return['',CATIC[x.cat]||'out']}
+let txTab='all';
+function dayLabel(d){const t=todayS(),y=new Date();y.setDate(y.getDate()-1);const ys=y.getFullYear()+'-'+pad(y.getMonth()+1)+'-'+pad(y.getDate());
+  if(d===t)return'Hoje';if(d===ys)return'Ontem';const w=['domingo','segunda','terça','quarta','quinta','sexta','sábado'][new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8)).getDay()];return`${d.slice(8)}/${d.slice(5,7)} · ${w}`}
 function renderTx(){
   const q=$('#q').value.trim().toLowerCase();
-  const t=[...mon(cur).tx].sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0)).filter(x=>!q||(x.desc+' '+catName(x.cat)).toLowerCase().includes(q));
-  $('#txList').innerHTML=t.length?t.map(x=>`<li>
-    <div class="grow"><div class="t">${esc(x.desc||catName(x.cat))}</div><div class="small mute">${esc(x.date.slice(8))}/${esc(x.date.slice(5,7))} · ${esc(x.type==='save'?'Guardado':x.type==='inv'?'Investimento · '+catName(x.cat):x.type==='loan'?'Empréstimo recebido':x.type==='loanpay'?'Pagamento de empréstimo':catName(x.cat))}${x.fixedId?' · conta fixa':''}</div></div>
-    <div class="amt money ${x.type==='out'||x.type==='loanpay'?'out':''}" ${x.type==='inv'?'style="color:light-dark(#1d7a46,#4cc483)"':''}>${x.type==='in'||x.type==='loan'?'+ ':'− '}${brl(x.amount)}</div>
-    <button class="x" data-deltx="${esc(x.id)}" aria-label="Apagar lançamento">×</button></li>`).join('')
-    :`<li class="empty">${q?'Nada encontrado.':'Nenhum lançamento neste mês. Use o formulário lá em cima.'}</li>`;
+  const isIn=x=>x.type==='in'||x.type==='loan';
+  const t=[...mon(cur).tx].sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0))
+    .filter(x=>txTab==='all'||(txTab==='in'?isIn(x):!isIn(x)))
+    .filter(x=>!q||(x.desc+' '+catName(x.cat)).toLowerCase().includes(q));
+  if(!t.length){$('#txList').innerHTML=`<div class="txl"><div class="empty">${q?'Nada encontrado.':txTab==='in'?'Nenhuma receita neste mês.':txTab==='out'?'Nenhuma despesa neste mês.':'Nenhum lançamento neste mês. Toque em + para começar.'}</div></div>`;return}
+  const groups=[];for(const x of t){const g=groups[groups.length-1];if(g&&g.d===x.date)g.l.push(x);else groups.push({d:x.date,l:[x]})}
+  $('#txList').innerHTML=groups.map(g=>`<div class="day">${esc(dayLabel(g.d))}</div><ul class="txl">${g.l.map(x=>{const [cl,ic]=txIcon(x);const sub=x.type==='save'?'Guardado em meta':x.type==='inv'?'Investimento · '+catName(x.cat):x.type==='loan'?'Empréstimo recebido':x.type==='loanpay'?'Pagamento de empréstimo':catName(x.cat)+(x.fixedId?' · conta fixa':'');
+    const ac=isIn(x)?'in':x.type==='inv'?'inv':(x.type==='out'||x.type==='loanpay')?'out':'';
+    return`<li><span class="ico ${cl}">${svgI(ic)}</span><div class="grow"><div class="t">${esc(x.desc||catName(x.cat))}</div><div class="small mute">${esc(sub)}</div></div>
+    <div class="amt money ${ac}">${isIn(x)?'+ ':'− '}${brl(x.amount)}</div><button class="x" data-deltx="${esc(x.id)}" aria-label="Apagar lançamento">×</button></li>`}).join('')}</ul>`).join('');
 }
-
+function renderShort(){
+  const fx=cfg.fixed.filter(f=>fxActive(f,cur)),paid=fx.filter(f=>fixedStatus(f).paid).length,due=fx.filter(f=>{const s=fixedStatus(f);return!s.paid&&s.cls==='r'}).length;
+  const open=(cfg.loans||[]).filter(l=>lnStatus(l).rest),owe=open.reduce((a,l)=>a+lnStatus(l).rest,0);
+  const rs=cfg.goals.find(g=>g.id==='reserva')||cfg.goals[0],B=acc(cur);
+  const card=(cls,ic,go,t,sub)=>`<button class="sc ${cls}" data-go="${go}"><i>${svgI(ic)}</i><b>${t}</b><span>${sub}</span></button>`;
+  $('#shorts').innerHTML=[
+    card('v','home','contas','Contas fixas',fx.length?`${paid} de ${fx.length} pagas${due?` · <span style="color:#ffb3bd">${due} vencendo</span>`:''}`:'Nenhuma neste mês'),
+    card('o','hand','contas','Empréstimos',open.length?`Deve <span class="money">${esc(brl(owe))}</span>`:'Nada em aberto'),
+    card('gr','piggy','objetivos',rs?esc(rs.name.replace('Reserva de emergência','Reserva')):'Metas',rs&&rs.target?`${Math.round(Math.min(100,rs.saved/rs.target*100))}% de <span class="money">${esc(brl(rs.target))}</span>`:'Crie uma meta'),
+    card('bl','trend','objetivos','Patrimônio',`<span class="money">${esc(brl(B.tot))}</span>`)
+  ].join('');
+}
 function renderAlerts(){
   const a=[],tm=todayS(),isNow=cur===tm.slice(0,7),day=+tm.slice(8),s=sum(cur);
   if(isNow&&cfg.payday&&day>=cfg.payday&&!s.inc)a.push('Seu salário já deve ter caído: lance a entrada');
@@ -584,7 +695,9 @@ function renderAlerts(){
   if(cur<tm.slice(0,7)||(isNow&&day>=20))for(const id of ['reserva','invest']){const l=target(id,cur),v=used(id,cur);if(l&&v<l)a.push(`${lineName(id)}: faltam ${brl(l-v)} para o plano do mês`)}
   if(isNow)for(const l of cfg.loans||[]){const st=lnStatus(l);if(st.warn)a.unshift(`Empréstimo de ${l.who}: ${st.txt.toLowerCase()} para devolver ${brl(st.rest)} (${fmtD(l.due)})`)}
   if(s.inc&&s.left<0)a.unshift('Você gastou mais do que entrou neste mês');
-  $('#alerts').innerHTML=a.map(t=>`<div class="alert">${esc(t)}</div>`).join('');
+  const showAll=$('#alerts').dataset.all==='1',vis=showAll?a:a.slice(0,2);
+  $('#alerts').innerHTML=vis.map(t=>`<div class="alert">${esc(t)}</div>`).join('')+(a.length>2?`<button class="alert" id="alMore" style="text-align:center;cursor:pointer;font-weight:600;width:100%">${showAll?'Mostrar menos':`Ver mais ${a.length-2} aviso${a.length-2>1?'s':''}`}</button>`:'');
+  const am=$('#alMore');if(am)am.onclick=()=>{$('#alerts').dataset.all=showAll?'':'1';renderAlerts()};
 }
 
 const kshort=v=>v>=1000?(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':Math.round(v).toString();
@@ -597,19 +710,19 @@ function draw(){
   let h='';
   if(W>=520)for(let i=0;i<=3;i++){const y=pt+ph*(1-i/3);h+=`<line x1="${pl}" x2="${W-6}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".12"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${esc(kshort(max*i/3))}</text>`}
   ks.forEach((k,i)=>{const x=pl+cw*i+cw/2,hi=ph*d[i].inc/max,ho=ph*d[i].out/max;
-    h+=`<rect x="${x-bw-2}" y="${pt+ph-hi}" width="${bw}" height="${hi}" rx="2" style="fill:var(--ink)"><title>Entrou ${esc(brl(d[i].inc))}</title></rect><rect x="${x+2}" y="${pt+ph-ho}" width="${bw}" height="${ho}" rx="2" style="fill:var(--red)"><title>Gastou ${esc(brl(d[i].out))}</title></rect><text x="${x}" y="${H-7}" text-anchor="middle" font-size="12" fill="currentColor" font-weight="${k===cur?700:400}">${MS[+k.slice(5)-1]}</text>`});
-  h+=`<polyline fill="none" stroke-width="2.5" stroke-linejoin="round" style="stroke:light-dark(#1d7a46,#4cc483)" points="${ks.map((k,i)=>`${pl+cw*i+cw/2},${pt+ph-ph*Math.max(0,pt2[i])/max}`).join(' ')}"/>`+ks.map((k,i)=>`<circle cx="${pl+cw*i+cw/2}" cy="${pt+ph-ph*Math.max(0,pt2[i])/max}" r="3.5" style="fill:light-dark(#1d7a46,#4cc483)"><title>Patrimônio ${esc(brl(pt2[i]))}</title></circle>`).join('');
+    h+=`<rect x="${x-bw-2}" y="${pt+ph-hi}" width="${bw}" height="${hi}" rx="2" style="fill:var(--green)"><title>Entrou ${esc(brl(d[i].inc))}</title></rect><rect x="${x+2}" y="${pt+ph-ho}" width="${bw}" height="${ho}" rx="2" style="fill:var(--red)"><title>Gastou ${esc(brl(d[i].out))}</title></rect><text x="${x}" y="${H-7}" text-anchor="middle" font-size="12" fill="currentColor" font-weight="${k===cur?700:400}">${MS[+k.slice(5)-1]}</text>`});
+  h+=`<polyline fill="none" stroke-width="2.5" stroke-linejoin="round" style="stroke:var(--pri2)" points="${ks.map((k,i)=>`${pl+cw*i+cw/2},${pt+ph-ph*Math.max(0,pt2[i])/max}`).join(' ')}"/>`+ks.map((k,i)=>`<circle cx="${pl+cw*i+cw/2}" cy="${pt+ph-ph*Math.max(0,pt2[i])/max}" r="3.5" style="fill:var(--pri2)"><title>Patrimônio ${esc(brl(pt2[i]))}</title></circle>`).join('');
   s.innerHTML=h;
 }
 const ro=new ResizeObserver(draw);ro.observe($('#ch'));
 
 /* ---------- ações ---------- */
-function setType(t){type=t;$('#tOut').setAttribute('aria-pressed',t==='out');$('#tIn').setAttribute('aria-pressed',t==='in');$('#aGo').textContent=t==='out'?'Lançar gasto':'Lançar entrada';$('#aGo').style.background=t==='out'?'':'var(--ink)';$('#aGo').style.borderColor=t==='out'?'':'var(--ink)';$('#aGo').style.color=t==='out'?'':'var(--card)';$('#aCat').value='';renderSelects()}
+function setType(t){type=t;$('#tOut').setAttribute('aria-pressed',t==='out');$('#tIn').setAttribute('aria-pressed',t==='in');$('#aGo').textContent=t==='out'?'Lançar despesa':'Lançar receita';$('#aGo').style.background=t==='out'?'var(--red)':'var(--green)';$('#aGo').style.borderColor=t==='out'?'var(--red)':'var(--green)';$('#aGo').style.color=t==='out'?'#fff':'#06281c';$('#sheetT')&&fAddOpen()&&($('#sheetT').textContent=t==='out'?'Nova despesa':'Nova receita');$('#aCat').value='';renderSelects()}
 $('#tOut').onclick=()=>setType('out');$('#tIn').onclick=()=>setType('in');
 $('#fAdd').onsubmit=e=>{e.preventDefault();const v=parseV($('#aVal').value);if(!v){$('#aVal').focus();return}
   const date=$('#aDate').value||todayS(),k=date.slice(0,7);
   mon(k).tx.push({id:uidg(),type,amount:v,cat:$('#aCat').value,desc:$('#aDesc').value.trim().slice(0,80),date,ts:Date.now()});
-  saveMon(k);$('#aVal').value='';$('#aDesc').value='';if(k!==cur)cur=k;render();toast((type==='out'?'Gasto':'Entrada')+' lançado',null);$('#aVal').focus()};
+  saveMon(k);$('#aVal').value='';$('#aDesc').value='';$('#fAdd').classList.remove('open');if(k!==cur)cur=k;render();toast((type==='out'?'Despesa':'Receita')+' lançada',null)};
 $('#prev').onclick=()=>{cur=shiftM(cur,-1);$('#aDate').value='';$('#ivDate').value='';render()};
 $('#next').onclick=()=>{cur=shiftM(cur,1);$('#aDate').value='';$('#ivDate').value='';render()};
 $('#q').oninput=renderTx;
@@ -674,6 +787,30 @@ $('#txList').onclick=e=>{const b=e.target.closest('[data-deltx]');if(!b)return;c
 
 if($('#cExp'))$('#cExp').onclick=async()=>{const data=JSON.stringify({app:'meu-dinheiro',exportedAt:new Date().toISOString(),cfg,months});const t=$('#cExpTxt');t.value=data;t.hidden=false;
   try{await navigator.clipboard.writeText(data);toast('Dados copiados. Cole no app em Importar dados',null)}catch(e){t.focus();t.select();toast('Selecione o texto abaixo e copie',null)}};
+/* ---------- telas, folha de baixo e atalhos ---------- */
+const SHEET_T={fAdd:'Novo lançamento',fxForm:'Conta fixa',lnForm:'Novo empréstimo',glForm:'Nova meta',ivForm:'Novo aporte'};
+let sheetForm=null;
+const fAddOpen=()=>sheetForm&&sheetForm.id==='fAdd';
+function openSheet(f){if(sheetForm&&sheetForm!==f)sheetForm.classList.remove('open');sheetForm=f;$('#sheetBody').appendChild(f);
+  $('#sheetT').textContent=f.id==='fAdd'?(type==='out'?'Nova despesa':'Nova receita'):f.id==='fxForm'&&editFx?'Editar conta fixa':SHEET_T[f.id]||'';
+  $('#sheet').classList.add('on');$('#sheet').setAttribute('aria-hidden','false');setTimeout(()=>{const i=f.querySelector('input:not([type=hidden])');if(i)i.focus()},60)}
+function closeSheet(){const f=sheetForm;sheetForm=null;$('#sheet').classList.remove('on');$('#sheet').setAttribute('aria-hidden','true');if(f){$('#formPark').appendChild(f);if(f.classList.contains('open'))f.classList.remove('open')}}
+const mo=new MutationObserver(ms=>{for(const m of ms){const f=m.target;if(f.classList.contains('open')){if(sheetForm!==f)openSheet(f)}else if(sheetForm===f)closeSheet()}});
+['fAdd','fxForm','lnForm','glForm','ivForm'].forEach(id=>mo.observe(document.getElementById(id),{attributes:true,attributeFilter:['class']}));
+$('#sheetX').onclick=()=>sheetForm?sheetForm.classList.remove('open'):closeSheet();$('#sheetBd').onclick=$('#sheetX').onclick;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))$('#sheetX').onclick()});
+function quick(t){if(t==='inv'){if(!$('#ivForm').classList.contains('open'))$('#ivForm').classList.add('open');return}setType(t);$('#fAdd').classList.add('open')}
+let view='inicio';
+function showView(v){view=v;document.querySelectorAll('.view').forEach(s=>s.hidden=s.dataset.view!==v);document.querySelectorAll('.nav [data-go]').forEach(b=>{if(b.dataset.go===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});scrollTo(0,0);if(v==='plano')requestAnimationFrame(draw)}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){showView(g.dataset.go);return}const q=e.target.closest('[data-quick]');if(q)quick(q.dataset.quick)});
+$('#fab').onclick=()=>quick('out');
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{txTab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));renderTx()});
+$('#qBtn').onclick=()=>{const o=$('#q').classList.toggle('open');if(o)$('#q').focus();else{$('#q').value='';renderTx()}};
+const setEye=h=>{document.body.classList.toggle('hidev',h);$('#eyeBtn').setAttribute('aria-pressed',h);$('#eyeBtn').setAttribute('aria-label',h?'Mostrar valores':'Esconder valores');try{localStorage.setItem('md-hide',h?'1':'')}catch(e){}};
+$('#eyeBtn').onclick=()=>setEye(!document.body.classList.contains('hidev'));
+try{if(localStorage.getItem('md-hide'))setEye(true)}catch(e){}
+{const h=new Date().getHours();$('#helloSub').textContent=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
+
 let tt;function toast(t,undo){last=undo;$('#toastT').textContent=t;$('#undo').style.display=undo?'':'none';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
 $('#undo').onclick=()=>{if(last)last();last=null;$('#toast').classList.remove('on')};
 
@@ -718,7 +855,7 @@ $('#lgSwitch').onclick=()=>{lgMode=lgMode==='invite'?'login':'invite';$('#lgErr'
 $('#loginForm').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='';$('#lgGo').disabled=true;
   try{const j=await api('/api/auth',{method:'POST',body:JSON.stringify({action:lgMode==='login'?'login':'register',username:$('#lgUser').value,password:$('#lgPass').value,invite:$('#lgInv').value})});
     token=j.token;LS('md-token',token);LS('md-user',j.username);ownerMode=!!j.owner;LS('md-owner',ownerMode);$('#invBtn').hidden=!ownerMode;
-    if(location.search)history.replaceState(null,'',location.pathname);$('#lgPass').value='';$('#login').hidden=true;$('#whoTxt').textContent='Conectado como '+j.username;load()}
+    if(location.search)history.replaceState(null,'',location.pathname);$('#lgPass').value='';$('#login').hidden=true;$('#whoTxt').textContent='Conectado como '+j.username;$('#hello').textContent=j.username;load()}
   catch(err){$('#lgErr').textContent=err.message}finally{$('#lgGo').disabled=false}};
 $('#outBtn').onclick=async()=>{const n=Object.keys(pend).length;
   if(n){toast(`Há ${n} alteração${n>1?'ões':''} ainda não enviada${n>1?'s':''}. Conecte à internet antes de sair.`,null);return}
@@ -760,7 +897,7 @@ if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone)$('#iosH
 addEventListener('online',()=>{flush();load()});addEventListener('offline',()=>syncNote());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&token){flush();load()}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
-if(token){$('#whoTxt').textContent='Conectado como '+(LS('md-user')||'você');$('#invBtn').hidden=!ownerMode;load();
+if(token){$('#whoTxt').textContent='Conectado como '+(LS('md-user')||'você');$('#hello').textContent=LS('md-user')||'Meu dinheiro';$('#invBtn').hidden=!ownerMode;load();
   api('/api/auth').then(j=>{if(j.user){ownerMode=!!j.owner;LS('md-owner',ownerMode);$('#invBtn').hidden=!ownerMode}}).catch(()=>{})}
 else{render();showLogin()}
 }

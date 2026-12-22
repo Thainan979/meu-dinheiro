@@ -1,6 +1,6 @@
 // Service worker do Meu Dinheiro: guarda o app para abrir sem internet.
 // Ao mudar qualquer arquivo do app, aumente VERSION para os celulares atualizarem.
-const VERSION = 'md-v2';
+const VERSION = 'md-v3';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
